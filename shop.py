@@ -1,9 +1,11 @@
-import os, secrets
+import os, secrets, db
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
 app = FastAPI()
+# Create the cart table in database.
+db.setup()
 
 NAME = os.environ.get("SERVER_NAME", "app-1");
 
@@ -28,14 +30,33 @@ def login(body: Login, response: Response):
 	response.set_cookie("sid", sid, httponly=True)
 	return {"user": body.user, "server": NAME}
 
-@app.get("/me")
-def me(request: Request):
+def current_user(request: Request):
 	sid = request.cookies.get("sid", "")
+	print(sid)
 	user = SESSIONS.get(sid)
 	if user is None:
 		raise HTTPException(401, "not logged in")
-	return {"user": user, "server": NAME}
+	return user
+
+@app.get("/me")
+def me(request: Request):
+	return {"user": current_user(request), "server": NAME}
 
 @app.get("/health")
 def health(request: Request):
 	return {"ok": True}
+
+# Cart item
+class CartItem(BaseModel):
+	item: str
+
+@app.post("/cart")
+def add_to_cart(body: CartItem, request: Request):
+	user = current_user(request)
+	db.add_item(user, body.item)
+	return {"user": user, "items": db.items(user), "server": NAME}
+
+@app.get("/cart")
+def cart(request: Request):
+	user = current_user(request)
+	return {"user": user, "items": db.items(user), "server": NAME}
