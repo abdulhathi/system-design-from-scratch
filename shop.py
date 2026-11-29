@@ -60,3 +60,9 @@ def add_to_cart(body: CartItem, request: Request):
 def cart(request: Request):
 	user = current_user(request)
 	return {"user": user, "items": db.items(user), "server": NAME}
+
+
+@app.get("/quote")
+def quote():
+	total = sum(i * i % 7 for i in range(300_000))
+	return {"quote": total, "server": NAME}
