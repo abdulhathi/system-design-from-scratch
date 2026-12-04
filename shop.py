@@ -1,4 +1,5 @@
 import os, secrets, db
+import sessions
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
@@ -17,7 +18,7 @@ async def say_which_server(request: Request, call_next):
 	return response
 
 # Empty Sessions variable
-SESSIONS: dict[str, str] = {}
+# SESSIONS: dict[str, str] = {}
 
 # Pydantic model Login class
 class Login(BaseModel):
@@ -26,14 +27,16 @@ class Login(BaseModel):
 @app.post("/login")
 def login(body: Login, response: Response):
 	sid = secrets.token_hex(16)
-	SESSIONS[sid] = body.user
+	sessions.save(sid, body.user)
+	# SESSIONS[sid] = body.user
 	response.set_cookie("sid", sid, httponly=True)
 	return {"user": body.user, "server": NAME}
 
 def current_user(request: Request):
 	sid = request.cookies.get("sid", "")
 	print(sid)
-	user = SESSIONS.get(sid)
+	# user = SESSIONS.get(sid)
+	user = sessions.user_of(sid)
 	if user is None:
 		raise HTTPException(401, "not logged in")
 	return user
